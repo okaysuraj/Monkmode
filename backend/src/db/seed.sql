@@ -1,4 +1,4 @@
--- Monkmode Initial Seed Data
+-- Monkmode Initial Seed Data (idempotent — safe to run multiple times)
 
 -- 1. Seed Chapters
 INSERT INTO chapters (id, order_index, title, japanese_title, subtitle, duration_minutes, description)
@@ -49,45 +49,51 @@ VALUES
     'Afterlight and completion. Returning with one thing worth keeping into the world.'
   )
 ON CONFLICT (id) DO UPDATE SET
+  order_index = EXCLUDED.order_index,
   title = EXCLUDED.title,
   japanese_title = EXCLUDED.japanese_title,
   subtitle = EXCLUDED.subtitle,
   duration_minutes = EXCLUDED.duration_minutes,
   description = EXCLUDED.description;
 
--- 2. Seed Default Rituals / Disciplines
+-- 2. Seed Default Rituals (avoid duplicates when db:seed is re-run)
 INSERT INTO rituals (title, japanese_title, description, category, target_daily_minutes, is_active)
-VALUES
-  (
-    'Zazen Meditation',
-    '座禅',
-    'Silent seated awareness before sunrise. Breath counting and mental stabilization.',
-    'meditation',
-    20,
-    true
-  ),
-  (
-    'Deep Work Sprint',
-    '集中',
-    'Uninterrupted single-task flow state without notifications or browsing.',
-    'discipline',
-    90,
-    true
-  ),
-  (
-    'Digital Fasting',
-    '断捨離',
-    'Complete detachment from feeds, messages, and screens after nightfall.',
-    'discipline',
-    60,
-    true
-  ),
-  (
-    'Kinsho Walking',
-    '経行',
-    'Slow, rhythmic walking meditation in nature between focused work intervals.',
-    'physical',
-    15,
-    true
-  )
-ON CONFLICT DO NOTHING;
+SELECT v.title, v.japanese_title, v.description, v.category, v.target_daily_minutes, v.is_active
+FROM (
+  VALUES
+    (
+      'Zazen Meditation',
+      '座禅',
+      'Silent seated awareness before sunrise. Breath counting and mental stabilization.',
+      'meditation',
+      20,
+      true
+    ),
+    (
+      'Deep Work Sprint',
+      '集中',
+      'Uninterrupted single-task flow state without notifications or browsing.',
+      'discipline',
+      90,
+      true
+    ),
+    (
+      'Digital Fasting',
+      '断捨離',
+      'Complete detachment from feeds, messages, and screens after nightfall.',
+      'discipline',
+      60,
+      true
+    ),
+    (
+      'Kinsho Walking',
+      '経行',
+      'Slow, rhythmic walking meditation in nature between focused work intervals.',
+      'physical',
+      15,
+      true
+    )
+) AS v(title, japanese_title, description, category, target_daily_minutes, is_active)
+WHERE NOT EXISTS (
+  SELECT 1 FROM rituals r WHERE LOWER(r.title) = LOWER(v.title)
+);

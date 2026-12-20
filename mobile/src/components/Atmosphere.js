@@ -1,20 +1,18 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, Animated, Dimensions, useAnimatedValue } from 'react-native';
+import { View, StyleSheet, Animated, useAnimatedValue, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../theme';
 
-const { width } = Dimensions.get('window');
-
 function Atmosphere() {
+  const { width } = useWindowDimensions();
   const pulseAnim = useAnimatedValue(0.4);
   const floatAnim = useAnimatedValue(0);
 
   useEffect(() => {
-    // Gentle breathing pulse for the moon glow
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
-          toValue: 0.8,
+          toValue: 0.78,
           duration: 4800,
           useNativeDriver: true,
         }),
@@ -27,7 +25,6 @@ function Atmosphere() {
     );
     pulse.start();
 
-    // Subtle drift
     const drift = Animated.loop(
       Animated.sequence([
         Animated.timing(floatAnim, {
@@ -50,16 +47,20 @@ function Atmosphere() {
     };
   }, [pulseAnim, floatAnim]);
 
+  const orbSize = width * 1.1;
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* Base deep obsidian fill */}
       <View style={styles.baseBg} />
 
-      {/* Atmospheric vermilion moon glow */}
       <Animated.View
         style={[
           styles.moonGlowContainer,
           {
+            right: -width * 0.25,
+            width: orbSize,
+            height: orbSize,
+            borderRadius: orbSize / 2,
             opacity: pulseAnim,
             transform: [{ translateY: floatAnim }],
           },
@@ -67,13 +68,12 @@ function Atmosphere() {
       >
         <LinearGradient
           colors={['rgba(226,38,30,0.22)', 'rgba(212,56,38,0.08)', 'transparent']}
-          style={styles.moonGlow}
+          style={[styles.moonGlow, { borderRadius: orbSize / 2 }]}
           start={{ x: 0.5, y: 0.5 }}
           end={{ x: 1, y: 1 }}
         />
       </Animated.View>
 
-      {/* Golden ember ambient haze on bottom */}
       <View style={styles.goldenHaze}>
         <LinearGradient
           colors={['transparent', 'rgba(212,175,55,0.03)', 'transparent']}
@@ -81,7 +81,6 @@ function Atmosphere() {
         />
       </View>
 
-      {/* Vignette top and bottom shadows */}
       <LinearGradient colors={['rgba(4,6,8,0.85)', 'transparent']} style={styles.vignetteTop} />
       <LinearGradient colors={['transparent', 'rgba(4,6,8,0.92)']} style={styles.vignetteBottom} />
     </View>
@@ -96,16 +95,11 @@ const styles = StyleSheet.create({
   moonGlowContainer: {
     position: 'absolute',
     top: 60,
-    right: -width * 0.25,
-    width: width * 1.1,
-    height: width * 1.1,
-    borderRadius: (width * 1.1) / 2,
     overflow: 'hidden',
   },
   moonGlow: {
     width: '100%',
     height: '100%',
-    borderRadius: (width * 1.1) / 2,
   },
   goldenHaze: {
     position: 'absolute',

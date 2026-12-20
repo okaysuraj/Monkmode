@@ -1,63 +1,55 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from 'react-native';
 import { THEME } from '../theme';
 import { ASSETS } from '../assets';
+import { getChapterById } from '../api/client';
+import StatusBanner from './StatusBanner';
 
-// Static chapter content is independent of component state.
-const lessons = [
-  {
-    num: '01',
-    title: 'The Hidden Gate',
-    jp: '山門',
-    desc: 'Why a gate is a sentence, and what you agree to when you walk under one.',
-    time: '14 min',
-    detail:
-      'Thresholds in Kyoto architecture are deliberate boundaries. Stepping across is an intentional commitment of mind and body.',
-  },
-  {
-    num: '02',
-    title: 'Borrowed Scenery',
-    jp: '借景',
-    desc: 'Shakkei: composing with a mountain you will never own.',
-    time: '18 min',
-    detail:
-      'The garden does not end at the wall. Distant peaks and passing clouds become part of the immediate composition without ever possessing them.',
-  },
-  {
-    num: '03',
-    title: 'Charred Cypress',
-    jp: '焼杉',
-    desc: 'Yakisugi: burning a board black so the weather will let it live.',
-    time: '21 min',
-    detail:
-      'Fire is not used for destruction, but preservation. Charring the cedar surface creates an impenetrable shield against century-long rains.',
-  },
-  {
-    num: '04',
-    title: 'Lantern Light',
-    jp: '灯籠',
-    desc: 'How a single ember decides the scale of everything around it.',
-    time: '17 min',
-    detail:
-      'In true Japanese aesthetic, light is not flooded. A modest candle inside stone defines the boundary of comfort and darkness.',
-  },
-  {
-    num: '05',
-    title: 'The Vermilion Moon',
-    jp: '朱月',
-    desc: 'Why the moon burns red over the valley, and what the garden does with it.',
-    time: '22 min',
-    detail:
-      'Rising through mountain fog, the lunar disc turns ochre and vermilion, casting copper highlights across wet rocks and gravel ripples.',
-  },
-];
+function ChapterLessons({
+  chapters,
+  loading,
+  error,
+  onRetry,
+  onStartChapterFocus,
+}) {
+  const [activeId, setActiveId] = useState(null);
+  const [detailCache, setDetailCache] = useState({});
+  const [detailLoadingId, setDetailLoadingId] = useState(null);
+  const [detailError, setDetailError] = useState(null);
 
-function ChapterLessons() {
-  const [activeLesson, setActiveLesson] = useState(0);
+  const selectedId = activeId || chapters?.[0]?.id || null;
+
+  const handleSelectChapter = useCallback(
+    async (chapter) => {
+      setActiveId(chapter.id);
+      setDetailError(null);
+
+      if (detailCache[chapter.id]) {
+        return;
+      }
+
+      setDetailLoadingId(chapter.id);
+      try {
+        const fresh = await getChapterById(chapter.id);
+        setDetailCache((prev) => ({ ...prev, [chapter.id]: fresh }));
+      } catch (err) {
+        setDetailError(err?.message || 'Could not load chapter details.');
+      } finally {
+        setDetailLoadingId(null);
+      }
+    },
+    [detailCache],
+  );
 
   return (
     <View style={styles.container}>
-      {/* Section Header */}
       <View style={styles.secHead}>
         <Text style={styles.secHeadTitle}>
           <Text style={styles.secNum}>03</Text> — Sacred Craft
@@ -66,16 +58,18 @@ function ChapterLessons() {
         <Text style={styles.secJp}>手業</Text>
       </View>
 
-      {/* Head Copy */}
       <View style={styles.curHead}>
-        <Text style={styles.displayHeading}>Five chapters. Ninety minutes. One quiet mind.</Text>
+        <Text style={styles.displayHeading}>
+          {chapters.length > 0
+            ? `${chapters.length} chapters. One quiet mind.`
+            : 'Guided chapters from your sanctuary.'}
+        </Text>
         <Text style={styles.bodyLg}>
-          Each chapter is a walk, not a lecture. You arrive at the gate, climb the steps, sit with
-          the lantern, and leave with one thing worth keeping.
+          Loaded directly from the Monkmode API. Select a chapter to inspect details or launch a
+          timed focus session linked to it.
         </Text>
       </View>
 
-      {/* Basalt Stones & Grass Decorative Silhouette Strip */}
       <View style={styles.silhouetteBar}>
         <Image
           source={ASSETS.basaltStones}
@@ -91,45 +85,107 @@ function ChapterLessons() {
         />
       </View>
 
-      {/* Lessons List */}
+      {error ? (
+        <View style={styles.bannerWrap}>
+          <StatusBanner
+            tone="error"
+            message={error}
+            actionLabel="Retry"
+            onAction={onRetry}
+          />
+        </View>
+      ) : null}
+
+      {loading && chapters.length === 0 ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={THEME.colors.vermilion} size="small" />
+          <Text style={styles.loadingText}>Loading chapters from backend…</Text>
+        </View>
+      ) : null}
+
+      {!loading && !error && chapters.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>No chapters seeded yet</Text>
+          <Text style={styles.emptySub}>
+            Run npm run db:seed inside backend/ against your Neon PostgreSQL database.
+          </Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={onRetry} activeOpacity={0.8}>
+            <Text style={styles.retryBtnText}>Refresh chapters</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <View style={styles.lessonsList}>
-        {lessons.map((les, idx) => {
-          const isActive = activeLesson === idx;
+        {chapters.map((chapter) => {
+          const isActive = selectedId === chapter.id;
+          const detail = detailCache[chapter.id] || chapter;
+          const isLoadingDetail = detailLoadingId === chapter.id;
 
           return (
             <TouchableOpacity
-              key={les.num}
+              key={chapter.id}
               style={[styles.lessonCard, isActive && styles.lessonCardActive]}
-              onPress={() => setActiveLesson(idx)}
-              activeOpacity={0.8}
+              onPress={() => handleSelectChapter(chapter)}
+              activeOpacity={0.82}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isActive }}
+              accessibilityLabel={`Chapter ${chapter.order_index}: ${chapter.title}`}
             >
               <View style={styles.lessonTopRow}>
                 <View style={styles.numBadge}>
                   <Text style={[styles.lessonNum, isActive && styles.lessonNumActive]}>
-                    {les.num}
+                    {String(chapter.order_index).padStart(2, '0')}
                   </Text>
                 </View>
                 <View style={styles.titleWrap}>
                   <View style={styles.titleLine}>
-                    <Text style={styles.lessonTitle}>{les.title}</Text>
-                    <Text style={styles.lessonJp}>{les.jp}</Text>
+                    <Text style={styles.lessonTitle} numberOfLines={1}>
+                      {chapter.title}
+                    </Text>
+                    <Text style={styles.lessonJp}>{chapter.japanese_title}</Text>
                   </View>
                 </View>
                 <View style={styles.timeBadge}>
-                  <Text style={styles.timeText}>{les.time}</Text>
+                  <Text style={styles.timeText}>{chapter.duration_minutes} min</Text>
                 </View>
               </View>
 
-              <Text style={styles.lessonDesc}>{les.desc}</Text>
+              {chapter.subtitle ? (
+                <Text style={styles.lessonDesc}>{chapter.subtitle}</Text>
+              ) : null}
 
-              {/* Expanded detail when active */}
-              {isActive && (
+              {isActive ? (
                 <View style={styles.activeDetailWrap}>
-                  <Text style={styles.activeDetailText}>{les.detail}</Text>
+                  {isLoadingDetail ? (
+                    <View style={styles.detailLoadingRow}>
+                      <ActivityIndicator size="small" color={THEME.colors.boneDim} />
+                      <Text style={styles.activeDetailText}>Refreshing from server…</Text>
+                    </View>
+                  ) : (
+                    <>
+                      {detail.description ? (
+                        <Text style={styles.activeDetailText}>{detail.description}</Text>
+                      ) : null}
+                      {detailError && activeId === chapter.id ? (
+                        <Text style={styles.detailErrorText}>{detailError}</Text>
+                      ) : null}
+                      <TouchableOpacity
+                        style={styles.focusBtn}
+                        onPress={() => onStartChapterFocus?.(detail)}
+                        activeOpacity={0.8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Start ${detail.duration_minutes} minute focus session for ${detail.title}`}
+                      >
+                        <Text style={styles.focusBtnText}>
+                          Focus for {detail.duration_minutes} min
+                        </Text>
+                        <Text style={styles.focusBtnArrow}>↗</Text>
+                      </TouchableOpacity>
+                    </>
+                  )}
                 </View>
-              )}
+              ) : null}
 
-              {/* Progress Ember Bar */}
               <View style={styles.barTrack}>
                 <View style={[styles.barFill, isActive && styles.barFillActive]} />
               </View>
@@ -143,13 +199,13 @@ function ChapterLessons() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 36,
+    paddingVertical: 30,
   },
   secHead: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 18,
     gap: 12,
   },
   secHeadTitle: {
@@ -175,28 +231,28 @@ const styles = StyleSheet.create({
   },
   curHead: {
     paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   displayHeading: {
     color: THEME.colors.boneBright,
-    fontSize: 26,
+    fontSize: 25,
     fontWeight: '400',
-    lineHeight: 34,
+    lineHeight: 33,
     letterSpacing: -0.4,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   bodyLg: {
     color: '#b4bfb7',
-    fontSize: 14,
-    lineHeight: 23,
+    fontSize: 13.5,
+    lineHeight: 22,
     fontWeight: '300',
   },
   silhouetteBar: {
-    height: 48,
+    height: 44,
     width: '100%',
     position: 'relative',
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   stonesImg: {
     position: 'absolute',
@@ -214,22 +270,76 @@ const styles = StyleSheet.create({
     height: 60,
     opacity: 0.35,
   },
+  bannerWrap: {
+    paddingHorizontal: 20,
+    marginBottom: 14,
+  },
+  loadingBox: {
+    marginHorizontal: 20,
+    padding: 20,
+    borderRadius: THEME.radius.md,
+    borderWidth: 1,
+    borderColor: THEME.colors.line,
+    backgroundColor: 'rgba(10, 16, 22, 0.6)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  loadingText: {
+    color: THEME.colors.boneDim,
+    fontSize: 13,
+  },
+  emptyBox: {
+    marginHorizontal: 20,
+    padding: 20,
+    borderRadius: THEME.radius.md,
+    borderWidth: 1,
+    borderColor: THEME.colors.line,
+    backgroundColor: 'rgba(10, 16, 22, 0.6)',
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyTitle: {
+    color: THEME.colors.boneBright,
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  emptySub: {
+    color: THEME.colors.muted,
+    fontSize: 12.5,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  retryBtn: {
+    marginTop: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: THEME.radius.pill,
+    borderWidth: 1,
+    borderColor: THEME.colors.lineBright,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  retryBtnText: {
+    color: THEME.colors.boneBright,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
   lessonsList: {
     paddingHorizontal: 20,
     gap: 12,
   },
   lessonCard: {
-    backgroundColor: 'rgba(8, 12, 16, 0.65)',
+    backgroundColor: 'rgba(8, 12, 16, 0.68)',
     borderWidth: 1,
     borderColor: THEME.colors.line,
     borderRadius: THEME.radius.md,
     padding: 16,
-    position: 'relative',
     overflow: 'hidden',
   },
   lessonCardActive: {
     borderColor: 'rgba(226, 38, 30, 0.45)',
-    backgroundColor: 'rgba(14, 20, 26, 0.85)',
+    backgroundColor: 'rgba(14, 20, 26, 0.88)',
   },
   lessonTopRow: {
     flexDirection: 'row',
@@ -266,14 +376,15 @@ const styles = StyleSheet.create({
   },
   lessonTitle: {
     color: THEME.colors.boneBright,
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '500',
     letterSpacing: -0.2,
+    flexShrink: 1,
   },
   lessonJp: {
     color: THEME.colors.boneDim,
     fontSize: 13,
-    opacity: 0.6,
+    opacity: 0.65,
   },
   timeBadge: {
     paddingHorizontal: 8,
@@ -284,7 +395,7 @@ const styles = StyleSheet.create({
   timeText: {
     color: THEME.colors.boneDim,
     fontSize: 11,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   lessonDesc: {
     color: '#8e9c93',
@@ -296,17 +407,49 @@ const styles = StyleSheet.create({
   },
   activeDetailWrap: {
     marginLeft: 40,
-    paddingTop: 8,
+    paddingTop: 10,
     paddingBottom: 4,
     borderTopWidth: 1,
     borderTopColor: THEME.colors.lineSoft,
-    marginBottom: 8,
+    marginBottom: 10,
+    gap: 10,
+  },
+  detailLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   activeDetailText: {
     color: '#c2ccc5',
     fontSize: 12.5,
     lineHeight: 18,
     fontStyle: 'italic',
+  },
+  detailErrorText: {
+    color: THEME.colors.ember,
+    fontSize: 11.5,
+  },
+  focusBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: THEME.radius.pill,
+    backgroundColor: 'rgba(226, 38, 30, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 38, 30, 0.45)',
+  },
+  focusBtnText: {
+    color: THEME.colors.boneBright,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  focusBtnArrow: {
+    color: THEME.colors.vermilion,
+    fontSize: 12,
+    fontWeight: '700',
   },
   barTrack: {
     height: 2,

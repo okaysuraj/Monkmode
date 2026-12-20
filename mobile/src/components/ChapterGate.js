@@ -1,23 +1,28 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  useWindowDimensions,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../theme';
 import { ASSETS } from '../assets';
 
-const { width } = Dimensions.get('window');
+function ChapterGate({ onCrossThreshold, chapterCount, totalMinutes }) {
+  const { width } = useWindowDimensions();
 
-// Static chapter content is independent of component state.
-const stats = [
-  { num: '05', label: 'Chapters' },
-  { num: '92', label: 'Minutes' },
-  { num: '1611', label: 'Hall raised' },
-  { num: '∞', label: 'Stillness' },
-];
+  const stats = [
+    { num: String(chapterCount || 5).padStart(2, '0'), label: 'Chapters' },
+    { num: String(totalMinutes || 92), label: 'Minutes' },
+    { num: '1611', label: 'Hall raised' },
+    { num: '∞', label: 'Stillness' },
+  ];
 
-function ChapterGate({ onCrossThreshold }) {
   return (
     <View style={styles.container}>
-      {/* Section Header */}
       <View style={styles.secHead}>
         <Text style={styles.secHeadTitle}>
           <Text style={styles.secNum}>01</Text> — The Sanmon
@@ -26,31 +31,24 @@ function ChapterGate({ onCrossThreshold }) {
         <Text style={styles.secJp}>山門</Text>
       </View>
 
-      {/* Layered Silhouettes Silhouette Showcase */}
       <View style={styles.silhouetteStage}>
-        {/* Deep ambient mist behind silhouette */}
         <LinearGradient
           colors={['rgba(226,38,30,0.12)', 'rgba(8,12,16,0.85)']}
           style={StyleSheet.absoluteFill}
         />
 
-        {/* Temple wall silhouette layer */}
         <Image
           source={ASSETS.templeWall}
-          style={styles.fgWall}
+          style={[styles.fgWall, { width: width * 0.7 }]}
           resizeMode="contain"
           fadeDuration={0}
         />
-
-        {/* Pine tree silhouette layer */}
         <Image
           source={ASSETS.pineTree}
-          style={styles.fgPine}
+          style={[styles.fgPine, { width: width * 0.5 }]}
           resizeMode="contain"
           fadeDuration={0}
         />
-
-        {/* Tall grass foreground layer */}
         <Image
           source={ASSETS.tallGrass}
           style={styles.fgGrass}
@@ -58,32 +56,30 @@ function ChapterGate({ onCrossThreshold }) {
           fadeDuration={0}
         />
 
-        {/* Bottom fade */}
         <LinearGradient colors={['transparent', THEME.colors.ink]} style={styles.stageFadeBottom} />
       </View>
 
-      {/* Chapter Content Grid */}
       <View style={styles.contentWrap}>
         <Text style={styles.displayHeading}>Charred cypress, worn stone, one gate left open.</Text>
 
         <Text style={styles.leadText}>
           Kage begins where the city stops: a mountain gate of cedar burned black, standing in its
           own weather. The soot is not decoration. It is how a board is taught to survive a hundred
-          rainy seasons, and the first thing this place asks you to understand.
+          rainy seasons.
         </Text>
 
         <Text style={styles.bodyText}>
           Climb the worn steps and the worship hall lifts out of the mist, its paper screens lit
-          from inside like a lantern the size of a house. Above the eaves a vermilion moon holds its
-          place, patient, half hidden. Nothing here is in a hurry. Neither, for the next ninety
-          minutes, are you.
+          from inside like a lantern. Above the eaves a vermilion moon holds its place. Nothing here
+          is in a hurry.
         </Text>
 
-        {/* Arrow Link Button */}
         <TouchableOpacity
           style={styles.arrowBtn}
-          onPress={() => onCrossThreshold && onCrossThreshold('pathways')}
+          onPress={() => onCrossThreshold?.('pathways')}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Cross the threshold to Still Gardens"
         >
           <Text style={styles.arrowBtnText}>Cross the threshold</Text>
           <View style={styles.arrowIconWrap}>
@@ -92,7 +88,6 @@ function ChapterGate({ onCrossThreshold }) {
         </TouchableOpacity>
       </View>
 
-      {/* Gate Stats Matrix */}
       <View style={styles.statsContainer}>
         {stats.map((item) => (
           <View key={item.label} style={styles.statBox}>
@@ -107,13 +102,13 @@ function ChapterGate({ onCrossThreshold }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 36,
+    paddingVertical: 30,
   },
   secHead: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 18,
     gap: 12,
   },
   secHeadTitle: {
@@ -139,17 +134,16 @@ const styles = StyleSheet.create({
   },
   silhouetteStage: {
     width: '100%',
-    height: 220,
+    height: 210,
     position: 'relative',
     backgroundColor: 'rgba(6, 10, 14, 0.4)',
     overflow: 'hidden',
-    marginBottom: 24,
+    marginBottom: 22,
   },
   fgWall: {
     position: 'absolute',
     left: -20,
     bottom: -10,
-    width: width * 0.7,
     height: 170,
     opacity: 0.85,
   },
@@ -157,7 +151,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -10,
     bottom: 0,
-    width: width * 0.5,
     height: 210,
     opacity: 0.85,
   },
@@ -179,29 +172,29 @@ const styles = StyleSheet.create({
   },
   contentWrap: {
     paddingHorizontal: 20,
-    marginBottom: 28,
+    marginBottom: 24,
   },
   displayHeading: {
     color: THEME.colors.boneBright,
-    fontSize: 26,
+    fontSize: 25,
     fontWeight: '400',
-    lineHeight: 34,
+    lineHeight: 33,
     letterSpacing: -0.4,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   leadText: {
     color: '#c2ccc5',
-    fontSize: 15,
-    lineHeight: 25,
+    fontSize: 14.5,
+    lineHeight: 24,
     fontWeight: '300',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   bodyText: {
     color: '#8e9c93',
-    fontSize: 14,
-    lineHeight: 23,
+    fontSize: 13.5,
+    lineHeight: 22,
     fontWeight: '300',
-    marginBottom: 22,
+    marginBottom: 20,
   },
   arrowBtn: {
     flexDirection: 'row',
@@ -214,7 +207,7 @@ const styles = StyleSheet.create({
     color: THEME.colors.bone,
     fontSize: 14,
     fontWeight: '500',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   arrowIconWrap: {
     width: 24,
@@ -236,7 +229,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.colors.line,
     borderRadius: THEME.radius.lg,
-    padding: 16,
+    padding: 14,
   },
   statBox: {
     width: '50%',

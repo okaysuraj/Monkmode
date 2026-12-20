@@ -1,14 +1,14 @@
 # Monkmode architecture
 
-Three independent applications live in this repository. Run npm commands from the application directory. There is no root package, npm workspace, shared dependency directory, or cross-application source import.
+Three independent applications live in this repository. Run npm commands from the application directory. There is no root package, npm workspace, shared dependency directory, cross-application source import, or local Docker setup.
 
-| Directory | Purpose | Deployment |
-| --- | --- | --- |
-| `backend/` | Express API and PostgreSQL schema | Render |
-| `frontend/` | React web page and Three.js scene | Netlify |
-| `mobile/` | Native Expo / React Native application | Android APK via EAS |
+| Directory | Purpose | Stack | Deployment |
+| --- | --- | --- | --- |
+| `backend/` | REST API and Neon PostgreSQL schema | Express 5, `pg`, Node.js ESM | Render |
+| `frontend/` | Standalone marketing landing page & Three.js scene | React 19, Three.js, Vite 8 | Netlify |
+| `mobile/` | Full-fledged native application connected to the API | Expo SDK 58.1.4, React Native 0.88 | Android APK via EAS |
 
-Use Node 22.13 or newer; Node 24 is also supported. Each application has its own `package.json`, `package-lock.json`, and local `node_modules`. Use `npm ci` inside an app to reproduce its dependency installation.
+Use Node `22.13+`, `24.3+`, or `26+` (required by Expo SDK 58). Each application owns its `package.json`, `package-lock.json`, and local `node_modules`.
 
 ## Backend
 
@@ -17,29 +17,29 @@ From `backend/`:
 ```sh
 npm ci
 cp .env.example .env
-docker compose up -d
+# Configure DATABASE_URL to your Neon PostgreSQL cloud connection string
 npm run db:init
 npm run db:seed
 npm run dev
 ```
 
-On PowerShell, use `Copy-Item .env.example .env` to create the local configuration. Docker provides only the local PostgreSQL database; schema and seed commands are explicit. Existing `.env` files contain local settings and should stay out of Git.
+On PowerShell, use `Copy-Item .env.example .env`. Local Docker PostgreSQL has been removed in favor of connecting directly to Neon PostgreSQL cloud with TLS enabled automatically.
 
-- `src/server.js` starts HTTP and closes the database pool on shutdown.
-- `src/app.js` configures JSON parsing, CORS, routes, and error handling.
-- `src/routes/index.js` contains the complete API route map and forwards rejected async handlers to the error middleware.
-- `src/controllers/` contains chapter queries, focus-session operations, and ritual operations. SQL stays with the operation that uses it.
-- `src/config/db.js` owns the connection pool and connectivity check.
-- `src/db/` contains the schema, seed data, and transactional setup command.
-- `src/utils/apiResponse.js` defines the existing JSON response shape.
+- `src/server.js` starts HTTP and closes the pool cleanly on `SIGINT`/`SIGTERM`.
+- `src/app.js` configures CORS (supporting native mobile requests and explicit browser origins), JSON body limits, routes, and error middleware.
+- `src/routes/index.js` defines the complete API map using Express 5 native async error forwarding.
+- `src/controllers/` implements chapters, focus sessions, and rituals with input validation and parameterized SQL.
+- `src/utils/validation.js` holds UUID, enum, and text normalization helpers.
+- `src/utils/apiResponse.js` defines the standard `{ success, message, data }` JSON shape.
+- `src/middlewares/errorHandler.js` maps malformed JSON and PostgreSQL error codes (`22P02`, `23503`, `23505`, `23514`) to clean HTTP responses.
+- `src/config/db.js` manages the Neon-ready connection pool, TLS detection, and health check.
+- `src/db/` contains `schema.sql` (using built-in `gen_random_uuid()`), idempotent `seed.sql`, and transactional `migrate.js`.
 
-`npm run db:reset` drops and recreates all application tables, then seeds them. Use it only for disposable or intentionally reset databases.
+API endpoints: `/api/health`, `/api/chapters`, `/api/chapters/:id`, `/api/sessions`, `/api/sessions/stats`, `/api/sessions/:id`, `/api/rituals`, `/api/rituals/:id/log` (`POST` & `DELETE`), and `/api/rituals/:id`. Every endpoint is actively used by the mobile application.
 
-The API exposes `/api/chapters`, `/api/sessions`, `/api/sessions/stats`, and `/api/rituals`. `/api/health` returns 200 when PostgreSQL is reachable and 503 otherwise. The web and mobile experiences currently use local presentation content; they do not call these API endpoints.
+On Render, set the service root to `backend`, install with `npm ci --omit=dev`, and start with `npm start`. Set `DATABASE_URL`, `NODE_ENV=production`, and `CORS_ORIGIN`.
 
-On Render, set the service root to `backend`, install with `npm ci --omit=dev`, and start with `npm start`. Set `DATABASE_URL`, `NODE_ENV=production`, and `CORS_ORIGIN` to the deployed web origin. Render supplies `PORT`. Initialize and seed the production database deliberately; server startup does not change its schema or data.
-
-## Web
+## Web (Marketing Landing Page)
 
 From `frontend/`:
 
@@ -50,60 +50,51 @@ npm run lint
 npm run build
 ```
 
-`src/App.jsx` composes the page sections and loads the scene after mounting. Components own their markup; `components/Foreground.jsx` holds the reusable decorative-artwork configuration. Static images and embedded web fonts live in `public/secret-pathways-assets/`.
+The web app is a standalone marketing showcase for Monkmode featuring a live Three.js Kyoto temple scene and static artwork fallback when WebGL is unavailable. It does not call backend API endpoints.
 
-The scene modules live in `src/scene/`:
+- `src/App.jsx` composes page sections and mounts the deferred Three.js scene with proper disposal.
+- `src/components/` holds section markup and foreground artwork configuration.
+- `src/scene/` contains isolated scene modules receiving explicit runtime context with zero globals.
+- `src/styles/` contains plain CSS imported in cascade order by `src/index.css`.
+- `public/secret-pathways-assets/` holds WebP assets and embedded web fonts.
 
-| Module | Responsibility |
-| --- | --- |
-| `engine.js` | Startup jobs, frame loop, adaptive resolution, and GPU cleanup |
-| `world.js` | Courtyard, stairs, temple, torii, lanterns, and lights |
-| `landscape.js` | Moon, maples, rocks, and near-camera foliage |
-| `atmosphere.js` | Haze, rain, falling leaves, and pointer particles |
-| `camera.js` | Chapter camera path and world-space wordmark |
-| `postprocessing.js` | Bloom, color grading, and cached card views |
-| `cloth.js` | Pointer-driven card fabric simulation |
-| `page-effects.js` | Navigation, reveals, foreground stages, cursor, and grain overlay |
-| `lifecycle.js` | Cancellation of listeners, observers, timers, and animation frames |
-| `materials.js` | Texture upload and reusable surface cache |
-| `*-textures.js`, `geometry.js`, `math.js` | Procedural texture generation and numeric helpers |
-| `settings.js` | Viewport measurements, motion preference, and rendering quality |
+For Netlify, set the base directory to `frontend`, build command to `npm run build`, and publish directory to `dist`.
 
-Each mounted scene has its own runtime object. Builders receive it explicitly. There is no debug state attached to `window`. Disposing the scene cancels browser work and releases GPU resources. When WebGL cannot start, the page exposes its static artwork and navigation.
-
-Styles are plain CSS in `src/styles/`, imported in order by `src/index.css`: base styles, loading/navigation chrome, chapters, responsive rules, fixed composition, and foreground effects. The composition rules follow the base chapter rules deliberately; preserve that cascade when changing layouts.
-
-For Netlify, set the base directory to `frontend`, the build command to `npm run build`, and the publish directory to `dist`. The Vite `/api` proxy is for local development only. Future production API calls need an explicit backend URL or a Netlify proxy.
-
-## Mobile
+## Mobile (Full-Fledged Application)
 
 From `mobile/`:
 
 ```sh
 npm ci
+cp .env.example .env
+# Set EXPO_PUBLIC_API_URL to your backend URL
 npm start
 npm run lint
 npm run typecheck
 ```
 
-`App.js` owns section scrolling, the artwork modal, and loading visibility. Components keep their rendering and styles together; static content is defined outside component functions. `src/theme.js` contains presentation tokens and `src/assets.js` contains native image references. `src/images.d.ts` lets the JavaScript type checker understand WebP assets.
+The mobile app uses **Expo SDK 58.1.4**, **React Native 0.88**, **React 19.3**, and TypeScript (`checkJs: true`). It uses `useWindowDimensions()` across responsive artwork layers to support Expo SDK 58 resizable windows cleanly.
 
-The native app uses Expo SDK 57. Keep its React Native and Expo packages compatible with that SDK. Use `npx expo install` when adding packages. Native animations stop when their components unmount. Web-specific Three.js and font files are not bundled into the mobile application.
+- `App.js` coordinates shared backend state, pull-to-refresh, chapter-to-focus handoff, and tab navigation (`Sanctuary`, `Focus`, `Rituals`, `Journal`).
+- `src/config.js` resolves `EXPO_PUBLIC_API_URL`, timeouts, modes, categories, and duration presets.
+- `src/api/client.js` implements a timeout-aware client covering every backend endpoint.
+- `src/utils/format.js` contains pure duration, clock, timestamp, and label formatters.
+- `src/screens/` houses `FocusScreen.js` (wall-clock timer + SVG ring), `RitualsScreen.js` (CRUD + daily logs), and `JournalScreen.js` (health card, stats, mode breakdown, paginated `FlatList`).
+- `src/components/` holds reusable Kyoto presentation components, `TabBar.js`, `Navbar.js` (with live sync indicator), `CardModal.js`, and `StatusBanner.js`.
+- `src/theme.js`, `src/assets.js`, and `src/images.d.ts` centralize tokens, bundled WebP assets, and types.
 
-Verify the Android JavaScript bundle without creating native projects:
+Verify Android bundling without creating native projects:
 
 ```sh
 npx expo export --platform android --output-dir <temporary-directory>
 ```
 
-Build an installable APK:
+Build an installable APK with EAS:
 
 ```sh
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-`eas.json` selects APK output for the preview profile. The first EAS build requires signing into an Expo account and configuring the project's application identifier and signing credentials. Cloud signing and an APK installation are separate from a JavaScript export. Generated `android/` and `ios/` directories are unnecessary for this managed Expo workflow.
-
 ## Maintenance
 
-Retain only source, referenced assets, app configuration, app-local dependency locks, license notices, and the requested documentation. Audit documents, Gemini handoff documents, and agent instructions are protected. Keep generated builds, caches, logs, and temporary verification files outside Git. Do not install dependencies from the repository root.
+Retain only source, referenced assets, app configuration, app-local lockfiles, license notices, and documentation. Keep generated builds, caches, logs, `.env` secrets, and temporary verification output outside Git. Never install dependencies from the repository root.

@@ -1,12 +1,16 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  useWindowDimensions,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../theme';
 import { ASSETS } from '../assets';
 
-const { width } = Dimensions.get('window');
-
-// Static chapter content is independent of component state.
 const cards = [
   {
     id: 'approach',
@@ -53,9 +57,10 @@ const cards = [
 ];
 
 function ChapterPathways({ onSelectCard }) {
+  const { width } = useWindowDimensions();
+
   return (
     <View style={styles.container}>
-      {/* Section Header */}
       <View style={styles.secHead}>
         <Text style={styles.secHeadTitle}>
           <Text style={styles.secNum}>02</Text> — Still Gardens
@@ -64,7 +69,6 @@ function ChapterPathways({ onSelectCard }) {
         <Text style={styles.secJp}>庭園</Text>
       </View>
 
-      {/* Decorative Garden Silhouettes Strip */}
       <View style={styles.gardenFoliageBar}>
         <Image
           source={ASSETS.sakuraBranch}
@@ -74,7 +78,7 @@ function ChapterPathways({ onSelectCard }) {
         />
         <Image
           source={ASSETS.stoneLantern}
-          style={styles.foliageLantern}
+          style={[styles.foliageLantern, { left: width * 0.45 }]}
           resizeMode="contain"
           fadeDuration={0}
         />
@@ -86,14 +90,15 @@ function ChapterPathways({ onSelectCard }) {
         />
       </View>
 
-      {/* Cards List */}
       <View style={styles.cardsContainer}>
         {cards.map((card) => (
           <TouchableOpacity
             key={card.id}
             style={styles.cardShell}
-            onPress={() => onSelectCard && onSelectCard(card)}
+            onPress={() => onSelectCard?.(card)}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Open field note: ${card.title}`}
           >
             <View style={styles.cardFrame}>
               <Image
@@ -108,22 +113,18 @@ function ChapterPathways({ onSelectCard }) {
                 style={StyleSheet.absoluteFill}
               />
 
-              {/* Glowing Lantern Orb */}
               <View style={[styles.glowOrb, { backgroundColor: card.glowColor }]} />
 
-              {/* Arrow Indicator Top Right */}
               <View style={styles.cardArrow}>
                 <Text style={styles.arrowChar}>↗</Text>
               </View>
 
-              {/* Card Label Bottom */}
               <View style={styles.cardLabelWrap}>
                 <Text style={styles.cardTitle}>{card.title}</Text>
                 <Text style={styles.cardJp}>{card.jp}</Text>
               </View>
             </View>
 
-            {/* Card Metadata Strip */}
             <View style={styles.cardMeta}>
               <Text style={styles.metaSub}>{card.subtitle}</Text>
               <Text style={styles.metaIdx}>{card.index}</Text>
@@ -137,13 +138,13 @@ function ChapterPathways({ onSelectCard }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 36,
+    paddingVertical: 30,
   },
   secHead: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 18,
     gap: 12,
   },
   secHeadTitle: {
@@ -184,7 +185,6 @@ const styles = StyleSheet.create({
   },
   foliageLantern: {
     position: 'absolute',
-    left: width * 0.45,
     top: 5,
     width: 45,
     height: 65,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   },
   cardsContainer: {
     paddingHorizontal: 20,
-    gap: 22,
+    gap: 18,
   },
   cardShell: {
     backgroundColor: 'rgba(10, 16, 22, 0.65)',
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardFrame: {
-    height: 200,
+    height: 196,
     borderRadius: THEME.radius.md,
     overflow: 'hidden',
     position: 'relative',

@@ -12,35 +12,34 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../theme';
 import { ASSETS } from '../assets';
 
-// Static chapter content is independent of component state.
-const chapters = [
+const pathways = [
   {
     num: '01',
     title: 'Thresholds',
-    desc: 'Discover the hidden gates that open on to deeper paths.',
+    desc: 'Enter the sanctuary and read the mountain gate chapters.',
     target: 'gate',
   },
   {
     num: '02',
     title: 'Still Gardens',
-    desc: 'Witness the courts where silence gently unfolds.',
+    desc: 'Explore field notes from the quiet temple courts.',
     target: 'pathways',
   },
   {
     num: '03',
-    title: 'Sacred Craft',
-    desc: 'Embrace the hands and heritage that shape devotion.',
-    target: 'lessons',
+    title: 'Focus Timer',
+    desc: 'Start a deep work, zazen, meditation, or reading session.',
+    tab: 'focus',
   },
   {
     num: '04',
-    title: 'Night Rituals',
-    desc: 'Explore the rites that awaken when the day is done.',
-    target: 'eternity',
+    title: 'Daily Rituals',
+    desc: 'Check off and track your daily Monkmode disciplines.',
+    tab: 'rituals',
   },
 ];
 
-function Hero({ onSelectChapter, onOpenPreview }) {
+function Hero({ onSelectChapter, onChangeTab, onOpenPreview, todayMinutes, completedRituals, totalRituals }) {
   const cueAnim = useAnimatedValue(0);
 
   useEffect(() => {
@@ -64,21 +63,18 @@ function Hero({ onSelectChapter, onOpenPreview }) {
 
   return (
     <View style={styles.container}>
-      {/* Background Watermark Kanji & English */}
       <View style={styles.watermarkKanji} pointerEvents="none">
         <Text style={styles.kanjiVertical}>
           影{'\n'}の{'\n'}道
         </Text>
       </View>
 
-      {/* Top Header Eyebrow */}
       <View style={styles.heroTop}>
         <View style={styles.eyebrowBadge}>
           <View style={styles.eyebrowDot} />
           <Text style={styles.eyebrowText}>Chapter 00 — The Hidden Gate</Text>
         </View>
 
-        {/* Display Title */}
         <Text style={styles.displayTitle}>
           WHERE STILLNESS{'\n'}
           REVEALS THE{'\n'}
@@ -86,16 +82,61 @@ function Hero({ onSelectChapter, onOpenPreview }) {
         </Text>
 
         <Text style={styles.heroSub}>
-          Enter Kyoto through its quiet thresholds, where ritual, craft, and memory shape the path.
+          A sanctuary for deep focus, daily rituals, and deliberate stillness — synced live with
+          your Monkmode journal.
         </Text>
+
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={styles.primaryCta}
+            onPress={() => onChangeTab?.('focus')}
+            activeOpacity={0.86}
+            accessibilityRole="button"
+            accessibilityLabel="Start focus session"
+          >
+            <LinearGradient
+              colors={['#e2261e', '#a91811']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.primaryCtaInner}
+            >
+              <Text style={styles.primaryCtaText}>Start focus</Text>
+              <Text style={styles.primaryCtaArrow}>↗</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.secondaryCta}
+            onPress={() => onChangeTab?.('rituals')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open daily rituals"
+          >
+            <Text style={styles.secondaryCtaText}>
+              Rituals {totalRituals > 0 ? `${completedRituals}/${totalRituals}` : ''}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.todayStrip}>
+          <View style={styles.todayItem}>
+            <Text style={styles.todayNum}>{todayMinutes || 0}m</Text>
+            <Text style={styles.todayLabel}>Focused today</Text>
+          </View>
+          <View style={styles.todayDivider} />
+          <View style={styles.todayItem}>
+            <Text style={styles.todayNum}>
+              {totalRituals > 0 ? `${completedRituals}/${totalRituals}` : '—'}
+            </Text>
+            <Text style={styles.todayLabel}>Rituals done</Text>
+          </View>
+        </View>
       </View>
 
-      {/* Featured Sanmon Preview Artwork Card */}
       <TouchableOpacity
         style={styles.previewCard}
         onPress={() =>
-          onOpenPreview &&
-          onOpenPreview({
+          onOpenPreview?.({
             title: 'Sanmon — Before the Bell',
             subtitle: 'Threshold of the Mountain Temple',
             chapter: 'Chapter 00 — Preview',
@@ -108,6 +149,8 @@ function Hero({ onSelectChapter, onOpenPreview }) {
           })
         }
         activeOpacity={0.88}
+        accessibilityRole="button"
+        accessibilityLabel="Open Sanmon preview field note"
       >
         <View style={styles.previewShell}>
           <Image
@@ -123,7 +166,7 @@ function Hero({ onSelectChapter, onOpenPreview }) {
 
           <View style={styles.playBadge}>
             <View style={styles.playIconCircle}>
-              <Text style={styles.playTriangle}>▶</Text>
+              <Text style={styles.playTriangle}>↗</Text>
             </View>
           </View>
 
@@ -134,7 +177,6 @@ function Hero({ onSelectChapter, onOpenPreview }) {
         </View>
       </TouchableOpacity>
 
-      {/* Chapter Chips Grid */}
       <View style={styles.chipsSection}>
         <View style={styles.chipsSectionHeader}>
           <Text style={styles.chipsSectionTitle}>EXPERIENCE PATHWAYS</Text>
@@ -142,20 +184,22 @@ function Hero({ onSelectChapter, onOpenPreview }) {
         </View>
 
         <View style={styles.chipsGrid}>
-          {chapters.map((ch) => (
+          {pathways.map((item) => (
             <TouchableOpacity
-              key={ch.num}
+              key={item.num}
               style={styles.chipCard}
-              onPress={() => onSelectChapter && onSelectChapter(ch.target)}
-              activeOpacity={0.75}
+              onPress={() => (item.tab ? onChangeTab?.(item.tab) : onSelectChapter?.(item.target))}
+              activeOpacity={0.78}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}: ${item.desc}`}
             >
               <View style={styles.chipNumBox}>
-                <Text style={styles.chipNum}>{ch.num}</Text>
+                <Text style={styles.chipNum}>{item.num}</Text>
               </View>
               <View style={styles.chipContent}>
-                <Text style={styles.chipTitle}>{ch.title}</Text>
+                <Text style={styles.chipTitle}>{item.title}</Text>
                 <Text style={styles.chipDesc} numberOfLines={2}>
-                  {ch.desc}
+                  {item.desc}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -163,9 +207,8 @@ function Hero({ onSelectChapter, onOpenPreview }) {
         </View>
       </View>
 
-      {/* Scroll Down Cue */}
       <View style={styles.cueWrap}>
-        <Text style={styles.cueText}>Scroll to enter</Text>
+        <Text style={styles.cueText}>Scroll to explore</Text>
         <Animated.View style={[styles.cueLineTrack, { transform: [{ translateY: cueAnim }] }]}>
           <View style={styles.cueLineDot} />
         </Animated.View>
@@ -177,13 +220,13 @@ function Hero({ onSelectChapter, onOpenPreview }) {
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 20,
-    paddingTop: 36,
-    paddingBottom: 40,
+    paddingTop: 22,
+    paddingBottom: 30,
     position: 'relative',
   },
   watermarkKanji: {
     position: 'absolute',
-    top: 40,
+    top: 28,
     right: 12,
     opacity: 0.04,
   },
@@ -194,13 +237,13 @@ const styles = StyleSheet.create({
     lineHeight: 88,
   },
   heroTop: {
-    marginBottom: 28,
+    marginBottom: 24,
   },
   eyebrowBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   eyebrowDot: {
     width: 6,
@@ -210,18 +253,18 @@ const styles = StyleSheet.create({
   },
   eyebrowText: {
     color: THEME.colors.boneDim,
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '500',
-    letterSpacing: 2.2,
+    letterSpacing: 2,
     textTransform: 'uppercase',
   },
   displayTitle: {
     color: THEME.colors.boneBright,
-    fontSize: 34,
+    fontSize: 33,
     fontWeight: '400',
     letterSpacing: -0.6,
-    lineHeight: 40,
-    marginBottom: 16,
+    lineHeight: 39,
+    marginBottom: 14,
   },
   highlightText: {
     color: THEME.colors.bone,
@@ -229,15 +272,92 @@ const styles = StyleSheet.create({
   },
   heroSub: {
     color: '#9aa5a0',
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: 14.5,
+    lineHeight: 23,
     fontWeight: '300',
+    marginBottom: 20,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 16,
+  },
+  primaryCta: {
+    flex: 1,
+    borderRadius: THEME.radius.pill,
+    overflow: 'hidden',
+  },
+  primaryCtaInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+  },
+  primaryCtaText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+  },
+  primaryCtaArrow: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  secondaryCta: {
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+    borderRadius: THEME.radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: THEME.colors.lineBright,
+  },
+  secondaryCtaText: {
+    color: THEME.colors.bone,
+    fontSize: 13.5,
+    fontWeight: '500',
+    letterSpacing: 0.4,
+  },
+  todayStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(10, 16, 22, 0.72)',
+    borderWidth: 1,
+    borderColor: THEME.colors.line,
+    borderRadius: THEME.radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  todayItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  todayNum: {
+    color: THEME.colors.boneBright,
+    fontSize: 20,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
+  todayLabel: {
+    color: THEME.colors.muted,
+    fontSize: 10.5,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  todayDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: THEME.colors.lineSoft,
   },
   previewCard: {
-    marginBottom: 32,
+    marginBottom: 28,
   },
   previewShell: {
-    height: 220,
+    height: 210,
     borderRadius: THEME.radius.lg,
     overflow: 'hidden',
     backgroundColor: THEME.colors.ink2,
@@ -251,14 +371,14 @@ const styles = StyleSheet.create({
   },
   playBadge: {
     position: 'absolute',
-    top: 16,
-    right: 16,
+    top: 14,
+    right: 14,
   },
   playIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(6, 10, 14, 0.72)',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(6, 10, 14, 0.74)',
     borderWidth: 1,
     borderColor: THEME.colors.lineBright,
     justifyContent: 'center',
@@ -266,14 +386,13 @@ const styles = StyleSheet.create({
   },
   playTriangle: {
     color: THEME.colors.bone,
-    fontSize: 12,
-    marginLeft: 2,
+    fontSize: 13,
   },
   previewMeta: {
     position: 'absolute',
-    bottom: 16,
-    left: 18,
-    right: 18,
+    bottom: 14,
+    left: 16,
+    right: 16,
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 12,
@@ -291,7 +410,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   chipsSection: {
-    marginBottom: 32,
+    marginBottom: 24,
   },
   chipsSectionHeader: {
     flexDirection: 'row',
@@ -316,7 +435,7 @@ const styles = StyleSheet.create({
   chipCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(10, 16, 22, 0.65)',
+    backgroundColor: 'rgba(10, 16, 22, 0.68)',
     borderWidth: 1,
     borderColor: THEME.colors.line,
     borderRadius: THEME.radius.md,
@@ -356,7 +475,7 @@ const styles = StyleSheet.create({
   },
   cueWrap: {
     alignItems: 'center',
-    paddingTop: 10,
+    paddingTop: 6,
     gap: 8,
   },
   cueText: {

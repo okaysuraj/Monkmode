@@ -1,11 +1,9 @@
--- Monkmode Database Schema
+-- Monkmode Database Schema (Neon PostgreSQL / PostgreSQL 13+)
+-- Uses built-in gen_random_uuid() so no extra extensions are required.
 
--- Enable UUID extension if available
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- 1. Users Table
+-- 1. Users Table (reserved for optional user scoping)
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   username VARCHAR(50) UNIQUE NOT NULL,
   email VARCHAR(255) UNIQUE NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -19,29 +17,29 @@ CREATE TABLE IF NOT EXISTS chapters (
   title VARCHAR(100) NOT NULL,
   japanese_title VARCHAR(50) NOT NULL,
   subtitle VARCHAR(255),
-  duration_minutes INTEGER DEFAULT 15,
+  duration_minutes INTEGER NOT NULL DEFAULT 15 CHECK (duration_minutes > 0),
   description TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. Rituals / Disciplines Table
+-- 3. Rituals / Daily Disciplines Table
 CREATE TABLE IF NOT EXISTS rituals (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title VARCHAR(100) NOT NULL,
   japanese_title VARCHAR(50),
   description TEXT,
-  category VARCHAR(50) DEFAULT 'discipline', -- discipline, meditation, physical, craft
-  target_daily_minutes INTEGER DEFAULT 30,
-  is_active BOOLEAN DEFAULT true,
+  category VARCHAR(50) NOT NULL DEFAULT 'discipline',
+  target_daily_minutes INTEGER NOT NULL DEFAULT 30 CHECK (target_daily_minutes > 0),
+  is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 4. Daily Ritual Logs Table
 CREATE TABLE IF NOT EXISTS ritual_logs (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   ritual_id UUID NOT NULL REFERENCES rituals(id) ON DELETE CASCADE,
   completed_date DATE NOT NULL DEFAULT CURRENT_DATE,
-  duration_minutes INTEGER DEFAULT 0,
+  duration_minutes INTEGER NOT NULL DEFAULT 0 CHECK (duration_minutes >= 0),
   notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT unique_ritual_per_day UNIQUE (ritual_id, completed_date)
@@ -49,11 +47,11 @@ CREATE TABLE IF NOT EXISTS ritual_logs (
 
 -- 5. Focus & Meditation Sessions Table
 CREATE TABLE IF NOT EXISTS focus_sessions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   chapter_id VARCHAR(50) REFERENCES chapters(id) ON DELETE SET NULL,
-  mode VARCHAR(50) DEFAULT 'deep_work', -- deep_work, zazen, meditation, reading
-  duration_minutes INTEGER NOT NULL,
+  mode VARCHAR(50) NOT NULL DEFAULT 'deep_work',
+  duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
   notes TEXT,
   completed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP

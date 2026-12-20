@@ -1,3 +1,4 @@
+import { Router } from 'express';
 import { getAllChapters, getChapterById } from '../controllers/chapters.controller.js';
 import {
   getSessions,
@@ -9,16 +10,13 @@ import {
   getAllRituals,
   createRitual,
   logRitual,
+  unlogRitual,
   deleteRitual,
 } from '../controllers/rituals.controller.js';
-import { Router } from 'express';
 import { checkDbConnection } from '../config/db.js';
 import { successResponse } from '../utils/apiResponse.js';
 
 const router = Router();
-
-// Express 4 needs rejected async handlers forwarded to error middleware.
-const handle = (action) => (req, res, next) => action(req, res).catch(next);
 
 // Base API info
 router.get('/', (req, res) => {
@@ -31,6 +29,7 @@ router.get('/', (req, res) => {
         health: '/api/health',
         chapters: '/api/chapters',
         sessions: '/api/sessions',
+        sessionStats: '/api/sessions/stats',
         rituals: '/api/rituals',
       },
     },
@@ -38,7 +37,7 @@ router.get('/', (req, res) => {
   );
 });
 
-// Health check with DB status
+// Health check with Neon PostgreSQL connectivity status
 router.get('/health', async (req, res) => {
   const dbStatus = await checkDbConnection();
   const uptime = process.uptime();
@@ -63,16 +62,19 @@ router.get('/health', async (req, res) => {
   });
 });
 
-// The complete API map lives here; each controller owns one resource.
-router.get('/chapters', handle(getAllChapters));
-router.get('/chapters/:id', handle(getChapterById));
-router.get('/sessions', handle(getSessions));
-router.post('/sessions', handle(createSession));
-router.get('/sessions/stats', handle(getSessionStats));
-router.delete('/sessions/:id', handle(deleteSession));
-router.get('/rituals', handle(getAllRituals));
-router.post('/rituals', handle(createRitual));
-router.post('/rituals/:id/log', handle(logRitual));
-router.delete('/rituals/:id', handle(deleteRitual));
+// Express 5 automatically forwards rejected async route handlers to error middleware.
+router.get('/chapters', getAllChapters);
+router.get('/chapters/:id', getChapterById);
+
+router.get('/sessions/stats', getSessionStats);
+router.get('/sessions', getSessions);
+router.post('/sessions', createSession);
+router.delete('/sessions/:id', deleteSession);
+
+router.get('/rituals', getAllRituals);
+router.post('/rituals', createRitual);
+router.post('/rituals/:id/log', logRitual);
+router.delete('/rituals/:id/log', unlogRitual);
+router.delete('/rituals/:id', deleteRitual);
 
 export default router;

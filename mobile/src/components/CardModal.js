@@ -27,6 +27,8 @@ function CardModal({ visible, item, onClose }) {
               onPress={onClose}
               activeOpacity={0.7}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close field note"
             >
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>

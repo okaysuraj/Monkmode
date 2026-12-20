@@ -5,12 +5,32 @@ import { LinearGradient } from 'expo-linear-gradient';
 import ToriiLogo from './ToriiLogo';
 import { THEME } from '../theme';
 
-function Navbar({ onNavigate }) {
+const NAV_ITEMS = [
+  { num: '01', title: 'Sanctuary', sub: 'Thresholds, gardens & chapters', jp: '伽藍', tab: 'sanctuary' },
+  { num: '02', title: 'Focus Timer', sub: 'Deep work, zazen & reading sessions', jp: '集中', tab: 'focus' },
+  { num: '03', title: 'Daily Rituals', sub: 'Discipline tracking & daily check-ins', jp: '神事', tab: 'rituals' },
+  { num: '04', title: 'Journal & Stats', sub: 'Session history, totals & server health', jp: '記録', tab: 'journal' },
+];
+
+function Navbar({ activeTab, onChangeTab, onNavigateSection, health }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const handleLinkPress = (targetId) => {
+  const isConnected = health?.ok === true;
+  const isChecking = health?.checking === true;
+  const statusLabel = isChecking ? 'Syncing' : isConnected ? 'Live' : 'Offline';
+
+  const handleBrandPress = () => {
     setMenuOpen(false);
-    onNavigate?.(targetId);
+    if (activeTab === 'sanctuary') {
+      onNavigateSection?.('hero');
+    } else {
+      onChangeTab?.('sanctuary');
+    }
+  };
+
+  const handleSelectTab = (tab) => {
+    setMenuOpen(false);
+    onChangeTab?.(tab);
   };
 
   return (
@@ -19,26 +39,49 @@ function Navbar({ onNavigate }) {
         <View style={styles.navShell}>
           <TouchableOpacity
             style={styles.brand}
-            onPress={() => handleLinkPress('hero')}
+            onPress={handleBrandPress}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Monkmode home"
           >
-            <ToriiLogo size={28} />
+            <ToriiLogo size={26} />
             <View style={styles.brandTx}>
               <Text style={styles.brandTitle} numberOfLines={1}>
                 MONKMODE
               </Text>
               <Text style={styles.brandSub} numberOfLines={1}>
-                HIDDEN REALMS OF KYOTO
+                KYOTO SANCTUARY
               </Text>
             </View>
           </TouchableOpacity>
 
-          {/* Burger menu button */}
+          <TouchableOpacity
+            style={styles.statusPill}
+            onPress={() => onChangeTab?.('journal')}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={`Backend status: ${statusLabel}`}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                isChecking
+                  ? styles.dotChecking
+                  : isConnected
+                    ? styles.dotOnline
+                    : styles.dotOffline,
+              ]}
+            />
+            <Text style={styles.statusText}>{statusLabel}</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.burgerBtn}
             onPress={() => setMenuOpen(true)}
             activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Open navigation menu"
           >
             <View style={styles.burgerInner}>
               <View style={styles.burgerLineTop} />
@@ -48,7 +91,6 @@ function Navbar({ onNavigate }) {
         </View>
       </View>
 
-      {/* Navigation Modal Drawer */}
       <Modal
         visible={menuOpen}
         animationType="fade"
@@ -61,7 +103,6 @@ function Navbar({ onNavigate }) {
             style={StyleSheet.absoluteFill}
           />
           <SafeAreaView style={styles.modalSafe} edges={['top', 'bottom', 'left', 'right']}>
-            {/* Header in Modal */}
             <View style={styles.modalHeader}>
               <View style={styles.brand}>
                 <ToriiLogo size={28} />
@@ -79,74 +120,49 @@ function Navbar({ onNavigate }) {
                 style={styles.closeBtn}
                 onPress={() => setMenuOpen(false)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Close navigation menu"
               >
                 <Text style={styles.closeIcon}>✕</Text>
               </TouchableOpacity>
             </View>
 
-            {/* Navigation Chapter List */}
             <View style={styles.menuLinks}>
               <Text style={styles.menuEyebrow}>SANCTUARY INDEX</Text>
 
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={() => handleLinkPress('gate')}
-                activeOpacity={0.7}
-              >
-                <View>
-                  <Text style={styles.menuNum}>01</Text>
-                  <Text style={styles.menuTitle}>Temples</Text>
-                </View>
-                <Text style={styles.menuJp}>伽藍</Text>
-              </TouchableOpacity>
-
-              <View style={styles.menuDivider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={() => handleLinkPress('pathways')}
-                activeOpacity={0.7}
-              >
-                <View>
-                  <Text style={styles.menuNum}>02</Text>
-                  <Text style={styles.menuTitle}>Still Gardens</Text>
-                </View>
-                <Text style={styles.menuJp}>庭園</Text>
-              </TouchableOpacity>
-
-              <View style={styles.menuDivider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={() => handleLinkPress('lessons')}
-                activeOpacity={0.7}
-              >
-                <View>
-                  <Text style={styles.menuNum}>03</Text>
-                  <Text style={styles.menuTitle}>Rituals & Craft</Text>
-                </View>
-                <Text style={styles.menuJp}>神事</Text>
-              </TouchableOpacity>
-
-              <View style={styles.menuDivider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={() => handleLinkPress('eternity')}
-                activeOpacity={0.7}
-              >
-                <View>
-                  <Text style={styles.menuNum}>04</Text>
-                  <Text style={styles.menuTitle}>Afterlight</Text>
-                </View>
-                <Text style={styles.menuJp}>残光</Text>
-              </TouchableOpacity>
+              {NAV_ITEMS.map((item, idx) => {
+                const isActive = activeTab === item.tab;
+                return (
+                  <React.Fragment key={item.tab}>
+                    <TouchableOpacity
+                      style={[styles.menuItem, isActive && styles.menuItemActive]}
+                      onPress={() => handleSelectTab(item.tab)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.title}
+                    >
+                      <View style={styles.menuItemLeft}>
+                        <Text style={styles.menuNum}>{item.num}</Text>
+                        <Text style={[styles.menuTitle, isActive && styles.menuTitleActive]}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.menuSub}>{item.sub}</Text>
+                      </View>
+                      <Text style={[styles.menuJp, isActive && styles.menuJpActive]}>{item.jp}</Text>
+                    </TouchableOpacity>
+                    {idx < NAV_ITEMS.length - 1 ? <View style={styles.menuDivider} /> : null}
+                  </React.Fragment>
+                );
+              })}
             </View>
 
-            {/* Footer note inside menu */}
             <View style={styles.modalFoot}>
               <Text style={styles.modalFootJp}>影の道 · 静けさは一つの技である</Text>
-              <Text style={styles.modalFootNote}>Kyoto Sanctuary Experience</Text>
+              <Text style={styles.modalFootNote}>
+                {isConnected
+                  ? `Connected to backend${health?.latencyMs != null ? ` (${health.latencyMs}ms)` : ''}`
+                  : 'Offline — check server status in Journal'}
+              </Text>
             </View>
           </SafeAreaView>
         </View>
@@ -157,8 +173,8 @@ function Navbar({ onNavigate }) {
 
 const styles = StyleSheet.create({
   navWrapper: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingHorizontal: 14,
+    paddingTop: 6,
     paddingBottom: 4,
     zIndex: 50,
   },
@@ -166,12 +182,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(10, 16, 22, 0.72)',
+    backgroundColor: 'rgba(10, 16, 22, 0.8)',
     borderWidth: 1,
     borderColor: THEME.colors.lineBright,
     borderRadius: THEME.radius.pill,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
@@ -183,7 +200,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
-    marginRight: 10,
   },
   brandTx: {
     flex: 1,
@@ -191,16 +207,47 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     color: THEME.colors.boneBright,
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
-    letterSpacing: 2.2,
+    letterSpacing: 2,
   },
   brandSub: {
     color: THEME.colors.boneDim,
     fontSize: 7.5,
     fontWeight: '400',
-    letterSpacing: 1.1,
+    letterSpacing: 1.2,
     opacity: 0.8,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: THEME.radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderWidth: 1,
+    borderColor: THEME.colors.line,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  dotOnline: {
+    backgroundColor: '#22c55e',
+  },
+  dotChecking: {
+    backgroundColor: THEME.colors.amber,
+  },
+  dotOffline: {
+    backgroundColor: THEME.colors.vermilion,
+  },
+  statusText: {
+    color: THEME.colors.boneDim,
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 0.4,
   },
   burgerBtn: {
     width: 38,
@@ -214,20 +261,20 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   burgerInner: {
-    width: 18,
-    height: 10,
+    width: 16,
+    height: 9,
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
   burgerLineTop: {
-    width: 18,
-    height: 2,
+    width: 16,
+    height: 1.8,
     backgroundColor: THEME.colors.bone,
     borderRadius: 1,
   },
   burgerLineBottom: {
-    width: 12,
-    height: 2,
+    width: 11,
+    height: 1.8,
     backgroundColor: THEME.colors.bone,
     borderRadius: 1,
   },
@@ -245,14 +292,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 16,
-    paddingBottom: 24,
+    paddingBottom: 22,
     borderBottomWidth: 1,
     borderBottomColor: THEME.colors.lineSoft,
   },
   closeBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
     borderColor: THEME.colors.line,
@@ -265,49 +312,68 @@ const styles = StyleSheet.create({
     fontWeight: '300',
   },
   menuLinks: {
-    paddingVertical: 32,
-    gap: 12,
+    paddingVertical: 24,
+    gap: 6,
   },
   menuEyebrow: {
     color: THEME.colors.vermilion,
     fontSize: 10,
     fontWeight: '600',
     letterSpacing: 2.5,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: THEME.radius.md,
+  },
+  menuItemActive: {
+    backgroundColor: 'rgba(226, 38, 30, 0.1)',
+  },
+  menuItemLeft: {
+    flex: 1,
+    gap: 2,
   },
   menuNum: {
     color: THEME.colors.vermilion,
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 1.2,
-    marginBottom: 2,
   },
   menuTitle: {
-    color: THEME.colors.boneBright,
-    fontSize: 24,
-    fontWeight: '300',
+    color: THEME.colors.bone,
+    fontSize: 23,
+    fontWeight: '400',
     letterSpacing: -0.3,
+  },
+  menuTitleActive: {
+    color: THEME.colors.boneBright,
+  },
+  menuSub: {
+    color: THEME.colors.muted,
+    fontSize: 12,
+    marginTop: 2,
   },
   menuJp: {
     color: THEME.colors.boneDim,
     fontSize: 20,
-    opacity: 0.5,
+    opacity: 0.45,
+  },
+  menuJpActive: {
+    opacity: 0.85,
   },
   menuDivider: {
     height: 1,
     backgroundColor: THEME.colors.lineSoft,
   },
   modalFoot: {
-    paddingBottom: 28,
+    paddingBottom: 24,
     borderTopWidth: 1,
     borderTopColor: THEME.colors.lineSoft,
-    paddingTop: 20,
+    paddingTop: 18,
     gap: 4,
   },
   modalFootJp: {
@@ -318,8 +384,8 @@ const styles = StyleSheet.create({
   },
   modalFootNote: {
     color: THEME.colors.muted,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontSize: 11.5,
+    letterSpacing: 0.4,
   },
 });
 

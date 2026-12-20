@@ -1,36 +1,40 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  useWindowDimensions,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../theme';
 import { ASSETS } from '../assets';
 
-const { width } = Dimensions.get('window');
+function ChapterEternity({ onBeginFocus }) {
+  const { width } = useWindowDimensions();
 
-function ChapterEternity({ onBeginWalk }) {
   return (
     <View style={styles.container}>
-      {/* Decorative Closing Horizon Silhouettes */}
       <View style={styles.horizonStage}>
-        {/* Hill backdrop */}
-        <Image source={ASSETS.hill} style={styles.fgHill} resizeMode="contain" fadeDuration={0} />
-
-        {/* Shrine ruins */}
         <Image
-          source={ASSETS.shrineRuins}
-          style={styles.fgRuins}
+          source={ASSETS.hill}
+          style={[styles.fgHill, { width: width * 0.9 }]}
           resizeMode="contain"
           fadeDuration={0}
         />
-
-        {/* Sakura branch hanging from top */}
+        <Image
+          source={ASSETS.shrineRuins}
+          style={[styles.fgRuins, { width: width * 0.6 }]}
+          resizeMode="contain"
+          fadeDuration={0}
+        />
         <Image
           source={ASSETS.sakuraBranch}
           style={styles.fgSakura}
           resizeMode="contain"
           fadeDuration={0}
         />
-
-        {/* Grass bottom line */}
         <Image
           source={ASSETS.tallGrass}
           style={styles.fgGrass}
@@ -38,7 +42,6 @@ function ChapterEternity({ onBeginWalk }) {
           fadeDuration={0}
         />
 
-        {/* Atmospheric mist */}
         <LinearGradient
           colors={['transparent', 'rgba(4,6,8,0.7)', THEME.colors.ink]}
           style={styles.mistFade}
@@ -53,12 +56,17 @@ function ChapterEternity({ onBeginWalk }) {
         <Text style={styles.displayHeading}>Afterlight</Text>
 
         <Text style={styles.bodyLg}>
-          The gate does not close behind you. Take the walk whenever the noise gets loud — it is
-          always the same path, and never the same light.
+          The gate does not close behind you. Return to the timer whenever the noise gets loud — it
+          is always the same path, and never the same light.
         </Text>
 
-        {/* Primary High-End Nested Button-in-Button CTA */}
-        <TouchableOpacity style={styles.ctaOuter} onPress={onBeginWalk} activeOpacity={0.88}>
+        <TouchableOpacity
+          style={styles.ctaOuter}
+          onPress={onBeginFocus}
+          activeOpacity={0.88}
+          accessibilityRole="button"
+          accessibilityLabel="Begin a focus session"
+        >
           <LinearGradient
             colors={['#e2261e', '#a31610']}
             start={{ x: 0, y: 0 }}
@@ -67,7 +75,7 @@ function ChapterEternity({ onBeginWalk }) {
           >
             <View style={styles.ctaLeft}>
               <View style={styles.ctaEmberDot} />
-              <Text style={styles.ctaLabel}>Begin the walk</Text>
+              <Text style={styles.ctaLabel}>Begin a session</Text>
             </View>
 
             <View style={styles.ctaIconCircle}>
@@ -82,23 +90,22 @@ function ChapterEternity({ onBeginWalk }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 30,
-    paddingBottom: 48,
+    paddingTop: 24,
+    paddingBottom: 40,
     position: 'relative',
   },
   horizonStage: {
     width: '100%',
-    height: 220,
+    height: 210,
     position: 'relative',
     backgroundColor: 'rgba(6, 10, 14, 0.3)',
     overflow: 'hidden',
-    marginBottom: 24,
+    marginBottom: 22,
   },
   fgHill: {
     position: 'absolute',
     left: -20,
     bottom: 20,
-    width: width * 0.9,
     height: 120,
     opacity: 0.5,
   },
@@ -106,7 +113,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 10,
     bottom: 10,
-    width: width * 0.6,
     height: 160,
     opacity: 0.65,
   },
@@ -137,7 +143,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 22,
     alignItems: 'center',
-    textAlign: 'center',
   },
   eyebrowBadge: {
     paddingHorizontal: 12,
@@ -146,7 +151,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
     borderColor: THEME.colors.lineSoft,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   eyebrowText: {
     color: THEME.colors.boneDim,
@@ -157,19 +162,19 @@ const styles = StyleSheet.create({
   },
   displayHeading: {
     color: THEME.colors.boneBright,
-    fontSize: 34,
+    fontSize: 33,
     fontWeight: '400',
     letterSpacing: -0.6,
-    marginBottom: 14,
+    marginBottom: 12,
     textAlign: 'center',
   },
   bodyLg: {
     color: '#b4bfb7',
-    fontSize: 15,
-    lineHeight: 25,
+    fontSize: 14.5,
+    lineHeight: 24,
     fontWeight: '300',
     textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: 28,
     maxWidth: 320,
   },
   ctaOuter: {
@@ -204,9 +209,9 @@ const styles = StyleSheet.create({
   },
   ctaLabel: {
     color: '#ffffff',
-    fontSize: 15,
+    fontSize: 14.5,
     fontWeight: '600',
-    letterSpacing: 1.2,
+    letterSpacing: 0.8,
   },
   ctaIconCircle: {
     width: 32,

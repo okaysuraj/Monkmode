@@ -4,26 +4,22 @@ import ToriiLogo from './ToriiLogo';
 import { THEME } from '../theme';
 import { ASSETS } from '../assets';
 
-function Footer({ onNavigate }) {
-  const chapters = [
-    { title: 'The Sanmon', target: 'gate' },
-    { title: 'Still Gardens', target: 'pathways' },
-    { title: 'Sacred Craft', target: 'lessons' },
-    { title: 'Afterlight', target: 'eternity' },
-  ];
+const SECTION_LINKS = [
+  { title: 'The Sanmon', target: 'gate' },
+  { title: 'Still Gardens', target: 'pathways' },
+  { title: 'Sacred Craft', target: 'lessons' },
+  { title: 'Afterlight', target: 'eternity' },
+];
 
-  const practices = [
-    'Borrowed scenery (借景)',
-    'Lantern light (灯籠)',
-    'Charred cypress (焼杉)',
-    'Raked gravel (枯山水)',
-  ];
+const APP_LINKS = [
+  { title: 'Focus Timer', tab: 'focus' },
+  { title: 'Daily Rituals', tab: 'rituals' },
+  { title: 'Journal & Stats', tab: 'journal' },
+];
 
-  const elsewhere = ['Journal', 'Field notes', 'Colophon'];
-
+function Footer({ onNavigate, onChangeTab }) {
   return (
     <View style={styles.container}>
-      {/* Decorative Garden Planting Layer */}
       <View style={styles.foliageStrip}>
         <Image
           source={ASSETS.gardenBush}
@@ -40,66 +36,56 @@ function Footer({ onNavigate }) {
       </View>
 
       <View style={styles.mainContent}>
-        {/* Brand statement */}
         <View style={styles.brandRow}>
-          <ToriiLogo size={36} />
+          <ToriiLogo size={34} />
           <Text style={styles.missionText}>
-            A five-chapter night walk through a Kyoto mountain temple. Three illustrated garden
-            field notes sit inside a live sanctuary.
+            Monkmode combines quiet Kyoto sanctuary storytelling with a live focus timer, daily
+            rituals tracker, and Neon PostgreSQL-backed journal.
           </Text>
         </View>
 
         <View style={styles.divider} />
 
-        {/* Links Grid */}
         <View style={styles.linksGrid}>
-          {/* Column 1: Chapters */}
           <View style={styles.linkCol}>
-            <Text style={styles.colTitle}>Chapters</Text>
-            {chapters.map((ch) => (
+            <Text style={styles.colTitle}>Sanctuary</Text>
+            {SECTION_LINKS.map((ch) => (
               <TouchableOpacity
                 key={ch.title}
-                onPress={() => onNavigate && onNavigate(ch.target)}
+                onPress={() => onNavigate?.(ch.target)}
                 activeOpacity={0.7}
                 style={styles.linkItem}
+                accessibilityRole="button"
+                accessibilityLabel={`Scroll to ${ch.title}`}
               >
                 <Text style={styles.linkText}>{ch.title}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          {/* Column 2: Practice */}
           <View style={styles.linkCol}>
             <Text style={styles.colTitle}>Practice</Text>
-            {practices.map((pr) => (
-              <View key={pr} style={styles.linkItem}>
-                <Text style={styles.linkTextMuted}>{pr}</Text>
-              </View>
+            {APP_LINKS.map((item) => (
+              <TouchableOpacity
+                key={item.tab}
+                onPress={() => onChangeTab?.(item.tab)}
+                activeOpacity={0.7}
+                style={styles.linkItem}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${item.title}`}
+              >
+                <Text style={styles.linkText}>{item.title}</Text>
+              </TouchableOpacity>
             ))}
           </View>
         </View>
 
         <View style={styles.divider} />
 
-        {/* Elsewhere */}
-        <View style={styles.elsewhereRow}>
-          <Text style={styles.colTitleSmall}>Elsewhere</Text>
-          <View style={styles.elsewherePills}>
-            {elsewhere.map((item) => (
-              <View key={item} style={styles.pillItem}>
-                <Text style={styles.pillText}>{item}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        {/* Colophon & Copyright */}
         <View style={styles.colophon}>
-          <Text style={styles.copy}>© 2026 Kage — Kage no Michi</Text>
+          <Text style={styles.copy}>© 2026 Monkmode — Kage no Michi</Text>
           <Text style={styles.philosophyJp}>静けさは一つの技である</Text>
-          <Text style={styles.techTag}>React Native · Expo 57 · Kyoto</Text>
+          <Text style={styles.techTag}>React Native · Expo 58 · Neon PostgreSQL</Text>
         </View>
       </View>
     </View>
@@ -111,7 +97,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#030507',
     borderTopWidth: 1,
     borderTopColor: THEME.colors.lineSoft,
-    paddingBottom: 40,
+    paddingBottom: 24,
   },
   foliageStrip: {
     height: 40,
@@ -137,22 +123,22 @@ const styles = StyleSheet.create({
   },
   mainContent: {
     paddingHorizontal: 22,
-    paddingTop: 16,
+    paddingTop: 14,
   },
   brandRow: {
-    gap: 16,
-    marginBottom: 20,
+    gap: 14,
+    marginBottom: 16,
   },
   missionText: {
     color: '#8e9c93',
-    fontSize: 13.5,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 21,
     fontWeight: '300',
   },
   divider: {
     height: 1,
     backgroundColor: THEME.colors.lineSoft,
-    marginVertical: 18,
+    marginVertical: 16,
   },
   linksGrid: {
     flexDirection: 'row',
@@ -161,61 +147,28 @@ const styles = StyleSheet.create({
   },
   linkCol: {
     flex: 1,
-    gap: 10,
+    gap: 8,
   },
   colTitle: {
     color: THEME.colors.bone,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
     letterSpacing: 1.5,
     textTransform: 'uppercase',
     marginBottom: 4,
   },
-  colTitleSmall: {
-    color: THEME.colors.bone,
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
   linkItem: {
-    paddingVertical: 2,
+    paddingVertical: 3,
   },
   linkText: {
     color: '#a2aea6',
     fontSize: 13,
     fontWeight: '300',
   },
-  linkTextMuted: {
-    color: '#65736b',
-    fontSize: 12,
-    fontWeight: '300',
-  },
-  elsewhereRow: {
-    marginBottom: 6,
-  },
-  elsewherePills: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  pillItem: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderWidth: 1,
-    borderColor: THEME.colors.lineSoft,
-  },
-  pillText: {
-    color: '#8e9c93',
-    fontSize: 11,
-    letterSpacing: 0.5,
-  },
   colophon: {
     alignItems: 'center',
     gap: 6,
-    paddingTop: 8,
+    paddingTop: 4,
   },
   copy: {
     color: THEME.colors.muted,
@@ -231,7 +184,7 @@ const styles = StyleSheet.create({
   techTag: {
     color: THEME.colors.muted,
     fontSize: 10,
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
 });
